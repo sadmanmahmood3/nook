@@ -152,6 +152,15 @@ $("scene").addEventListener("pointerdown", () => {
   if (World.isTouch) setDrawer(null, false);
 });
 
+// the timer and drawers start just under the header, which can wrap onto more rows
+{
+  const top = document.querySelector(".top");
+  const measure = () => document.documentElement.style.setProperty("--top-end", Math.round(top.getBoundingClientRect().bottom) + "px");
+  new ResizeObserver(measure).observe(top);
+  addEventListener("resize", measure);
+  measure();
+}
+
 // ---------- compact timer on phones ----------
 $("dockMore").addEventListener("click", () => {
   const compact = $("dock").classList.toggle("compact");
@@ -160,7 +169,7 @@ $("dockMore").addEventListener("click", () => {
 });
 
 // any pop-up card open? (then keys shouldn't move you or start the timer)
-const modalOpen = () => !!document.querySelector(".avatar-card:not([hidden]), .leave-screen:not([hidden])");
+const modalOpen = () => !!document.querySelector(".avatar-card:not([hidden]), .leave-screen:not([hidden]), .tool-layer:not([hidden]), body.focus-mode #nbCard:not([hidden])");
 
 // ---------- avatar ----------
 let look = store.get("look", null);

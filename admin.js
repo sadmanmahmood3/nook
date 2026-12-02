@@ -269,6 +269,21 @@
     item.append(actions);
     body.append(item);
     body.append(el("p", "fine", "Each student’s own shares are also removed automatically 30 days after they shared them, the next time they open Nook."));
+
+    // AI helper use (only counts are kept, never the questions)
+    const ai = el("div", "admin-item");
+    ai.append(el("strong", null, "AI study helper"));
+    try {
+      const rows = await Net.Admin.aiUsage(7);
+      if (!rows.length) ai.append(el("span", "meta", "No questions asked in the last 7 days."));
+      for (const r of rows) {
+        const d = new Date(r.day + "T00:00:00").toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" });
+        ai.append(el("span", "meta", `${d}: ${r.questions} question${r.questions == 1 ? "" : "s"} from ${r.students} student${r.students == 1 ? "" : "s"}`));
+      }
+    } catch {
+      ai.append(el("span", "meta", "Not set up yet: run supabase/ai.sql in the Supabase SQL Editor."));
+    }
+    body.append(ai);
   }
 
   $("adminBtn").addEventListener("click", () => { $("adminCard").hidden = false; setTab("reports"); });

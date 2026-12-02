@@ -157,12 +157,33 @@ const Net = (() => {
       if (!payload || payload.from === me || typeof payload.text !== "string") return;
       emit("chat", { id: String(payload.id || ""), from: String(payload.from || ""), text: payload.text.slice(0, 300), at: Date.now(), table: id });
     });
-    table.subscribe((status) => emit("chatStatus", status === "SUBSCRIBED" ? "ready" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" ? "error" : "wait"));
+    // whiteboard strokes, game moves and "what did I miss?" requests
+    table.on("broadcast", { event: "tool" }, ({ payload }) => {
+      if (!payload || payload.from === me || typeof payload.kind !== "string") return;
+      emit("tool", { from: String(payload.from || ""), kind: payload.kind, data: payload.data, table: id });
+    });
+    table.subscribe((status) => {
+      emit("chatStatus", status === "SUBSCRIBED" ? "ready" : status === "CHANNEL_ERROR" || status === "TIMED_OUT" ? "error" : "wait");
+      if (status === "SUBSCRIBED") emit("tableReady", id);
+    });
   }
   function leaveTable() {
     if (table) sb.removeChannel(table);
     table = null; tableId = null;
   }
+  // send a whiteboard / game message to everyone at your table
+  function tableSend(kind, data) {
+    if (!table) return false;
+    table.send({ type: "broadcast", event: "tool", payload: { from: me, kind, data } }).catch(() => {});
+    return true;
+  }
+  // proof of who you are, for Nook's own server functions (the AI helper)
+  async function token() {
+    if (!sb) return null;
+    const { data: { session } } = await sb.auth.getSession();
+    return session ? session.access_token : null;
+  }
+
   async function sendChat(text) {
     if (!table) throw new Error("not at a table");
     const msg = { id: crypto.randomUUID(), from: me, text: String(text).slice(0, 300) };
@@ -290,6 +311,11 @@ const Net = (() => {
       if (error) throw error;
       return data || [];
     },
+    async aiUsage(days) {
+      const { data, error } = await sb.rpc("admin_ai_usage", { n_days: days });
+      if (error) throw error;
+      return data || [];
+    },
     async storage() {
       const { data, error } = await sb.rpc("storage_used");
       if (error) throw error;
@@ -307,7 +333,7 @@ const Net = (() => {
   };
 
   return {
-    start, on, update, sendPos, leave, rejoin, joinTable, leaveTable, sendChat, signIn, signOut, report, cleanupMine, Admin,
+    start, on, update, sendPos, leave, rejoin, joinTable, leaveTable, sendChat, tableSend, token, signIn, signOut, report, cleanupMine, Admin,
     get admin() { return admin; },
     get user() { return user; },
     get domain() { return DOMAIN; },

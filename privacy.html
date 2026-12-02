@@ -27,7 +27,7 @@
     <a class="back" href="./">← Back to Nook</a>
     <div class="card">
       <h1>Nook privacy</h1>
-      <p class="date">Last updated: 19 November 2026</p>
+      <p class="date">Last updated: 2 December 2026</p>
       <p>Nook is a virtual study library for students of Independent University, Bangladesh (IUB), built as a student project by Sadman Mahmood. This page explains what Nook keeps and why.</p>
 
       <h2>What Nook stores</h2>
@@ -35,7 +35,9 @@
         <li><strong>Your Google sign-in:</strong> your IUB email address and the name on your Google account. Nook uses this only to check that you are an IUB student and to suggest a name for your avatar.</li>
         <li><strong>Your avatar and where you are in the library:</strong> your chosen name, look, seat and timer. Other signed-in students see this while you are in the library. Your seat, timer and position are not stored after you leave.</li>
         <li><strong>Visit history:</strong> when you are in the library, Nook records your IUB email, your avatar name, when you came in and when you left. Only Nook’s admin can see this, to know who uses Nook and to keep it safe. It is deleted automatically after 90 days.</li>
-        <li><strong>Table chat:</strong> messages go only to the people sitting at your table and are never stored. When you stand up, they’re gone.</li>
+        <li><strong>Table chat, whiteboard and games:</strong> messages, drawings and game moves go only to the people sitting at your table and are never stored on Nook’s server. When everyone leaves the table, they’re gone.</li>
+        <li><strong>Your notebook (Focus mode):</strong> saved only in your own browser on your device. It is never sent to Nook’s server.</li>
+        <li><strong>AI study helper:</strong> your questions (and any photo you add) are sent to Google’s Gemini AI to get an answer. Nook’s server does not keep your questions or answers; it only counts how many questions you asked each day, to share the free allowance fairly. Google may use questions sent to its free service to improve its products, so don’t include personal details. The conversation is kept only in your browser.</li>
         <li><strong>Files and notes you share:</strong> stored so the people you shared them with can open them. Shares sent to one person are only visible to you and that person.</li>
         <li><strong>On your own device only:</strong> your tasks, study minutes, streak and settings stay in your browser and are never sent to Nook’s server.</li>
       </ul>
@@ -45,10 +47,11 @@
         <li>Nook does not sell or share your data with anyone.</li>
         <li>Nook has no ads and no tracking.</li>
         <li>Nook does not read your Gmail, Drive or anything else in your Google account. It only receives your name and email address.</li>
+        <li>Nook does not send your name or email to the AI.</li>
       </ul>
 
       <h2>Where the data lives</h2>
-      <p>Nook runs on Supabase (database, sign-in and file storage, in the Mumbai region) and Cloudflare Pages (the website). Sign-in uses Google.</p>
+      <p>Nook runs on Supabase (database, sign-in and file storage, in the Mumbai region) and Cloudflare Pages (the website and the AI helper’s connection). Sign-in uses Google. The AI helper uses Google Gemini.</p>
 
       <h2>Removing your data</h2>
       <p>You can remove anything you shared from the Shared files panel at any time. To have your account and everything linked to it deleted, contact the developer at the address below.</p>

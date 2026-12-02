@@ -8,6 +8,10 @@ A cozy virtual library for IUB students. Make an avatar, walk in, pick a desk, a
 - Walk with arrow keys / WASD and press E to sit (computer), or use the joystick and Sit button (phone). Tapping also works
 - People can't walk through each other: you step around anyone standing in your way
 - Table chat: sit at a café table or group table to chat with the people at that table. Messages float above your head and aren't saved. The reading hall stays a quiet zone
+- Shared whiteboard at group tables: everyone at the table draws, writes and erases on the same board live (pen, highlighter, text, eraser, undo, save as image)
+- Table games: Tic-tac-toe and Four in a row with someone at your table, or against the computer
+- Focus mode: blurs the library around you and opens your own notebook (pages you can write and draw on, saved on your device). Press F or tap Focus mode
+- AI study helper: ask study questions or send a photo of one. Answers come from Google Gemini through a small Cloudflare function that keeps the key secret and limits each student to 25 questions a day
 - Your timer shows above your head while you study
 - Share study material: PDFs, Word, slides, sheets, images, text, zip (up to 10 MB) or quick notes, with everyone or one person. People who shared something get a paper stack on their desk
 - Bot students and a wandering librarian (real students arrive in Phase 2)
@@ -16,7 +20,7 @@ A cozy virtual library for IUB students. Make an avatar, walk in, pick a desk, a
 - Ambient sound mixer: rain, birds, wind, crickets, café, hum. All sounds are generated with the Web Audio API, so there are no audio files
 - Today's task list
 - Daily focus minutes, sessions and day streak
-- Keyboard: arrows/WASD walk, `E` sit/stand, `Space` start/pause timer, `R` reset, `Enter` chat with your table
+- Keyboard: arrows/WASD walk, `E` sit/stand, `Space` start/pause timer, `R` reset, `Enter` chat with your table, `F` focus mode
 - Saves settings, avatar, tasks and stats in the browser (localStorage)
 
 ## Run it
@@ -41,6 +45,13 @@ Open `index.html` in a browser. No install or build step needed.
 | `controls.js` | Keyboard, joystick and Sit button |
 | `share.js` | Sharing files and notes, the shared files panel and viewer |
 | `chat.js` | Table chat: the chat panel, messages and speech bubbles |
+| `board.js` | The drawing surface used by the whiteboard and the notebook |
+| `whiteboard.js` | The shared whiteboard at group tables |
+| `games.js` | Tic-tac-toe and Four in a row |
+| `notebook.js` | Focus mode and the personal notebook |
+| `ai.js` | The AI study helper panel |
+| `functions/api/ask.js` | Runs on Cloudflare: checks the student, then asks Gemini. Needs a `GEMINI_API_KEY` secret in Cloudflare |
+| `supabase/ai.sql` | Daily question limit for the AI helper. Run after moderation.sql |
 
 ## Roadmap
 - [x] Phase 1: Library, avatars, timer, ambient sounds
@@ -51,6 +62,6 @@ Open `index.html` in a browser. No install or build step needed.
 - [ ] Phase 4: Deploy on Netlify, polish, test on phones
 
 ## Tech
-HTML, CSS, JavaScript (no frameworks), Canvas 2D, Web Audio API, Supabase (Postgres, Realtime, Storage, row level security).
+HTML, CSS, JavaScript (no frameworks), Canvas 2D, Web Audio API, Supabase (Postgres, Realtime, Storage, row level security), Cloudflare Pages Functions, Google Gemini API.
 
 Built by Sadman Mahmood.

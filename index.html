@@ -37,6 +37,7 @@
         <button type="button" class="pill-btn admin-btn" id="adminBtn" hidden>Admin</button>
         <button type="button" class="pill-btn" id="avatarBtn"><span class="wide">My </span>avatar</button>
         <button type="button" class="pill-btn chat-btn" id="chatBtn" aria-expanded="false" aria-controls="chatPanel" hidden>Chat<span class="count" id="chatCount"></span></button>
+        <button type="button" class="pill-btn ai-btn" id="aiBtn" aria-expanded="false" aria-controls="aiPanel"><span class="ai-spark" aria-hidden="true"></span><span class="wide">Ask </span>AI</button>
         <button type="button" class="pill-btn" id="filesBtn" aria-expanded="false" aria-controls="filesPanel"><span class="wide">Shared </span>files<span class="count" id="filesCount"></span></button>
         <button type="button" class="pill-btn" id="panelBtn" aria-expanded="false" aria-controls="panel">Sounds<span class="wide"> &amp; tasks</span></button>
         <button type="button" class="pill-btn sound-toggle" id="soundToggle" aria-pressed="false" aria-label="Sound">
@@ -64,6 +65,7 @@
           <button type="button" class="btn primary" id="startBtn">Start</button>
           <button type="button" class="btn" id="resetBtn">Reset</button>
           <button type="button" class="btn" id="skipBtn">Skip</button>
+          <button type="button" class="btn focus-btn" id="focusBtn" aria-pressed="false" aria-label="Focus mode" title="Focus mode (F)" hidden><span class="focus-eye" aria-hidden="true"></span><span class="fb-label">Focus mode</span></button>
           <button type="button" class="btn more-btn" id="dockMore" aria-expanded="false" aria-controls="dock">More</button>
         </div>
       </div>
@@ -124,12 +126,41 @@
       </div>
       <section class="block chat-block" aria-label="Table chat">
         <p class="chat-with" id="chatWith"></p>
+        <div class="table-tools">
+          <button type="button" class="btn small tool-open" id="wbBtn" hidden><span class="ti ti-board" aria-hidden="true"></span>Whiteboard</button>
+          <button type="button" class="btn small tool-open" id="gameBtn" hidden><span class="ti ti-game" aria-hidden="true"></span>Games</button>
+        </div>
         <ul class="chat-list" id="chatList" aria-live="polite"></ul>
         <form class="task-form chat-form" id="chatForm">
           <label class="sr" for="chatInput">Message</label>
           <input id="chatInput" type="text" maxlength="300" placeholder="Message your table" autocomplete="off" enterkeyhint="send">
           <button type="submit" class="btn small">Send</button>
         </form>
+      </section>
+    </aside>
+
+    <aside class="panel ai-panel" id="aiPanel" hidden>
+      <div class="drawer-bar">
+        <span>Study helper (AI)</span>
+        <span class="bar-actions">
+          <button type="button" class="link-btn" id="aiNew">New chat</button>
+          <button type="button" class="drawer-close" data-close="aiPanel" aria-label="Close study helper">×</button>
+        </span>
+      </div>
+      <section class="block ai-block" aria-label="Study helper">
+        <ul class="ai-list" id="aiList" aria-live="polite"></ul>
+        <div class="ai-photo" id="aiPhoto" hidden></div>
+        <form class="ai-form" id="aiForm">
+          <label class="ai-attach" title="Send a photo of a question">
+            <input type="file" id="aiFile" accept="image/*">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span class="sr">Add a photo</span>
+          </label>
+          <label class="sr" for="aiInput">Your question</label>
+          <textarea id="aiInput" rows="1" maxlength="4000" placeholder="Ask a study question…" enterkeyhint="send"></textarea>
+          <button type="submit" class="btn small primary">Ask</button>
+        </form>
+        <p class="fine"><span id="aiLeft"></span> AI can make mistakes, so check important answers. Your questions go to Google Gemini; don’t include personal details.</p>
       </section>
     </aside>
 
@@ -298,6 +329,69 @@
       </div>
     </div>
 
+    <!-- group-table whiteboard -->
+    <div class="tool-layer" id="wbLayer" hidden>
+      <section class="tool-card wb-card" role="dialog" aria-labelledby="wbTitle">
+        <header class="tool-head">
+          <div>
+            <h2 id="wbTitle">Whiteboard</h2>
+            <p id="wbWho"></p>
+          </div>
+          <button type="button" class="drawer-close" id="wbClose" aria-label="Close whiteboard">×</button>
+        </header>
+        <div class="board-host" id="wbBoard"></div>
+      </section>
+    </div>
+
+    <!-- table games -->
+    <div class="tool-layer" id="gameLayer" hidden>
+      <section class="tool-card game-card" role="dialog" aria-labelledby="gameTitle">
+        <header class="tool-head">
+          <div>
+            <h2 id="gameTitle">Games</h2>
+            <div class="segmented" id="gameTabs" role="group" aria-label="Choose a game">
+              <button type="button" class="seg" data-game="ttt" aria-pressed="true">Tic-tac-toe</button>
+              <button type="button" class="seg" data-game="c4" aria-pressed="false">Four in a row</button>
+            </div>
+          </div>
+          <button type="button" class="drawer-close" id="gameClose" aria-label="Close games">×</button>
+        </header>
+        <div class="game-seats">
+          <div class="game-seat" id="seat-x"></div>
+          <span class="vs">vs</span>
+          <div class="game-seat" id="seat-o"></div>
+        </div>
+        <p class="game-status" id="gameStatus" aria-live="polite"></p>
+        <div class="game-board" id="gameBoard"></div>
+        <div class="game-foot">
+          <button type="button" class="btn primary" id="gameAgain" hidden>Play again</button>
+          <button type="button" class="link-btn" id="gameBotBtn">Play the computer</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- focus mode: the room blurs and your notebook opens -->
+    <div class="focus-layer" id="focusLayer" hidden>
+      <section class="tool-card nb-card" id="nbCard" aria-labelledby="nbTitle">
+        <header class="tool-head">
+          <div>
+            <h2 id="nbTitle">My notebook</h2>
+            <p>Only you can see this. It’s saved on this device.</p>
+          </div>
+          <div class="nb-head-actions">
+            <button type="button" class="btn small" id="nbHide">Hide<span class="wide"> notebook</span></button>
+            <button type="button" class="btn small primary-soft" id="focusExit">Exit focus</button>
+          </div>
+        </header>
+        <div class="nb-pages" id="nbPages" role="group" aria-label="Notebook pages"></div>
+        <div class="board-host" id="nbBoard"></div>
+      </section>
+      <div class="focus-bar">
+        <button type="button" class="btn small" id="nbShow" hidden>Open notebook</button>
+        <button type="button" class="btn small" id="focusExit2">Exit focus</button>
+      </div>
+    </div>
+
     <div class="avatar-card view-card" id="viewCard" role="dialog" aria-labelledby="viewTitle" hidden>
       <div class="avatar-head">
         <h2 id="viewTitle">Note</h2>
@@ -319,6 +413,11 @@
   <script src="app.js"></script>
   <script src="share.js"></script>
   <script src="chat.js"></script>
+  <script src="board.js"></script>
+  <script src="whiteboard.js"></script>
+  <script src="games.js"></script>
+  <script src="notebook.js"></script>
+  <script src="ai.js"></script>
   <script src="controls.js"></script>
   <script src="admin.js"></script>
   <script src="online.js"></script>
