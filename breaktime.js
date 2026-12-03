@@ -27,8 +27,9 @@
     const inGame = gameOpen();
     $("boTitle").textContent = pick(TITLES);
     $("boLine").textContent = inGame ? pick(GAME_LINES) : pick(LINES);
-    const left = timer.remaining < lengthOf("focus") ? `${fmt(timer.remaining)} of focus left` : `${settings.focusLen} minute focus`;
-    $("boGo").textContent = timer.remaining < lengthOf("focus") ? "Back to studying" : "Start focusing";
+    const fl = Clock.left("focus"), part = fl < Clock.lengthOf("focus");
+    const left = part ? `${fmt(fl)} of focus left` : `${settings.focusLen} minute focus`;
+    $("boGo").textContent = part ? "Back to studying" : "Start focusing";
     $("boMeta").textContent = `Next: ${left}.`;
     $("boSnooze").hidden = snoozed;
     layer.hidden = false;
@@ -44,8 +45,7 @@
     close();
     if (window.Games) Games.close();
     if (window.Whiteboard) Whiteboard.close();
-    if (timer.mode !== "focus") setMode("focus");
-    if (!timer.running) start();
+    if (Clock.active() !== "focus") Clock.start("focus");
     toast("Focus started. You’ve got this!", 3000);
   }
 
@@ -53,12 +53,8 @@
   function snooze() {
     close();
     snoozed = true;
-    const focusLeft = timer.remaining;
-    if (timer.running) { clearInterval(timer.handle); timer.running = false; }
-    timer.heldFocus = focusLeft > 0 && focusLeft < lengthOf("focus") ? focusLeft : null;
-    timer.mode = "break";
-    timer.remaining = 60;
-    start();
+    Clock.clocks.break.remaining = 60; // focus keeps its paused time
+    Clock.start("break");
     $("status").textContent = "One more minute. Make it count!";
     toast("Okay, one more minute!", 2500);
   }
@@ -72,16 +68,17 @@
   // break countdown inside the Games window, and a heads-up near the end
   const pill = $("gameBreak");
   setInterval(() => {
-    const onBreak = timer.mode !== "focus" && timer.running;
-    if (!onBreak) {
+    const a = Clock.active();
+    if (a !== "break") {
       pill.hidden = true;
-      if (timer.mode === "focus" && timer.running) { snoozed = false; warned = false; }
+      if (a === "focus") { snoozed = false; warned = false; }
       return;
     }
+    const bl = Clock.left("break");
     pill.hidden = false;
-    pill.textContent = `Break ${fmt(timer.remaining)}`;
-    pill.classList.toggle("ending", timer.remaining <= 30);
-    if (timer.remaining <= 30 && timer.remaining > 0 && !warned && gameOpen()) {
+    pill.textContent = `Break ${fmt(bl)}`;
+    pill.classList.toggle("ending", bl <= 30);
+    if (bl <= 30 && bl > 0 && !warned && gameOpen()) {
       warned = true;
       toast("30 seconds of break left. Finish your move!", 4000);
     }

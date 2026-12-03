@@ -266,57 +266,84 @@ World.on("taken", (name) => toast(`${name} is sitting there. Pick an empty chair
 $("standBtn").addEventListener("click", () => World.standUp());
 
 // ---------- timer ----------
-const timer = {
-  mode: "focus",
-  running: false,
-  endAt: 0,
-  remaining: 25 * 60,
-  done: 0, // focus sessions finished in this round (the dots; a round is 4)
-  handle: null,
-  heldFocus: null, // seconds left on a focus session you left for a break
+// Focus and Break are two separate clocks. The Focus / Break tabs only choose which
+// clock you're looking at: switching tabs never pauses or resets anything.
+// Only one clock runs at a time: starting your break pauses your focus (keeping its
+// time), and starting focus again ends the break.
+const clocks = {
+  focus: { remaining: 25 * 60, endAt: 0, running: false },
+  break: { remaining: 5 * 60, endAt: 0, running: false },
 };
+let view = "focus";       // which clock the timer card shows
+let tickHandle = null;
 const ROUND = 4;
+let roundDone = 0;        // focus sessions finished in this round (the dots)
+
+// kept for the other parts of Nook that ask about "the timer"
+const timer = {
+  get mode() { return view; },
+  get running() { return !!active(); },
+  get remaining() { return left(view); },
+  get done() { return roundDone; },
+};
 
 function lengthOf(mode) {
-  if (mode === "focus") return settings.focusLen * 60;
-  return settings.breakLen * 60;
+  return (mode === "focus" ? settings.focusLen : settings.breakLen) * 60;
 }
-
 function fmt(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
 }
+const other = (k) => (k === "focus" ? "break" : "focus");
+function left(k) {
+  const c = clocks[k];
+  return c.running ? Math.max(0, Math.ceil((c.endAt - Date.now()) / 1000)) : c.remaining;
+}
+function active() {
+  return clocks.focus.running ? "focus" : clocks.break.running ? "break" : null;
+}
 
 // tell the rest of Nook (and other students) what your timer is doing
 function announceTimer() {
+  const a = active();
   document.dispatchEvent(new CustomEvent("nook:timer", {
-    detail: { mode: timer.running ? timer.mode : null, endAt: timer.running ? timer.endAt : null },
+    detail: { mode: a, endAt: a ? clocks[a].endAt : null },
   }));
 }
 
 function renderTimer() {
-  $("time").textContent = fmt(timer.remaining);
-  $("startBtn").textContent = timer.running ? "Pause" : timer.remaining < lengthOf(timer.mode) ? "Resume" : "Start";
-  document.querySelectorAll(".mode").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === timer.mode)));
+  const a = active();
+  const t = left(view);
+  $("time").textContent = fmt(t);
+  $("startBtn").textContent = clocks[view].running ? "Pause" : t < lengthOf(view) ? "Resume" : "Start";
+  // each tab shows the other clock's time when it's running or paused part-way
+  document.querySelectorAll(".mode").forEach((b) => {
+    const k = b.dataset.mode;
+    b.setAttribute("aria-pressed", String(k === view));
+    const name = k === "focus" ? "Focus" : "Break";
+    const tl = left(k);
+    const show = k !== view && (clocks[k].running || tl < lengthOf(k));
+    b.innerHTML = show ? `${name} <small class="mode-time${clocks[k].running ? " live" : ""}">${fmt(tl)}</small>` : name;
+  });
   document.querySelectorAll(".len[data-len]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.len) === settings.focusLen)));
   document.querySelectorAll(".len[data-blen]").forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.blen) === settings.breakLen)));
-  // the length chips follow the mode: focus lengths while focusing, break lengths on a break
-  $("focusLens").hidden = timer.mode !== "focus";
-  $("breakLens").hidden = timer.mode === "focus";
+  // the length chips follow the tab you're looking at
+  $("focusLens").hidden = view !== "focus";
+  $("breakLens").hidden = view === "focus";
   const dots = $("dots");
   dots.innerHTML = "";
   for (let i = 0; i < ROUND; i++) {
     const li = document.createElement("li");
-    if (i < timer.done) li.className = "done";
+    if (i < roundDone) li.className = "done";
     dots.appendChild(li);
   }
-  const label = timer.mode === "focus" ? "Focus" : "Break";
-  document.title = timer.running ? `${fmt(timer.remaining)} · ${label} – Nook` : "Nook Study Lounge";
+  document.title = a ? `${fmt(left(a))} · ${a === "focus" ? "Focus" : "Break"} – Nook` : "Nook Study Lounge";
   // the bubble above your head in the library
-  const bubble = timer.running ? (timer.mode === "focus" ? fmt(timer.remaining) : "on a break") : null;
-  World.setPlayerTimer(bubble, timer.running && timer.mode === "focus" && !!World.seated);
+  const bubble = a === "focus" ? fmt(left("focus")) : a === "break" ? "on a break" : null;
+  World.setPlayerTimer(bubble, a === "focus" && !!World.seated);
 }
+function say(text) { $("status").textContent = text; }
 
 let wakeLock = null;
 async function keepAwake(on) {
@@ -326,114 +353,123 @@ async function keepAwake(on) {
   } catch { /* not allowed here, that's fine */ }
 }
 
-function start() {
+function stopClock(k) {
+  const c = clocks[k];
+  if (!c.running) return;
+  c.remaining = left(k);
+  c.running = false;
+  if (!active()) { clearInterval(tickHandle); tickHandle = null; keepAwake(false); }
+}
+
+// start (or resume) a clock; by default the one you're looking at
+function start(k = view) {
   Sound.ensure(); // unlocks audio so the end chime can play
-  timer.endAt = Date.now() + timer.remaining * 1000;
-  timer.running = true;
-  timer.handle = setInterval(tick, 250);
-  $("status").textContent = timer.mode === "focus" ? "Focusing. Phone face down."
-    : timer.heldFocus ? `On a break. Your focus is paused at ${fmt(timer.heldFocus)}.` : "On a break. Stretch, drink water.";
-  if (timer.mode === "focus" && !World.seated) toast("Tip: sit at a desk so others can see you studying.");
+  const o = other(k);
+  if (clocks[o].running) {
+    stopClock(o);
+    // going back to studying ends the break; starting a break just pauses focus
+    if (o === "break") clocks.break.remaining = lengthOf("break");
+  }
+  if (left(k) <= 0) clocks[k].remaining = lengthOf(k);
+  const c = clocks[k];
+  c.endAt = Date.now() + c.remaining * 1000;
+  c.running = true;
+  view = k;
+  clearInterval(tickHandle);
+  tickHandle = setInterval(tick, 250);
+  if (k === "focus") {
+    say("Focusing. Phone face down.");
+    if (!World.seated) toast("Tip: sit at a desk so others can see you studying.");
+  } else {
+    const fl = left("focus");
+    say(fl < lengthOf("focus") ? `On a break. Your focus is paused at ${fmt(fl)}.` : "On a break. Stretch, drink water.");
+  }
   keepAwake(true);
   renderTimer();
   announceTimer();
 }
 
-function pause() {
-  timer.running = false;
-  clearInterval(timer.handle);
-  timer.remaining = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
-  $("status").textContent = "Paused.";
-  keepAwake(false);
+function pause(k = active() || view) {
+  if (!clocks[k].running) return;
+  stopClock(k);
+  say("Paused.");
   renderTimer();
   announceTimer();
 }
 
-// switch between Focus and Break.
-// Leaving an unfinished focus session for a break keeps its time; coming back
-// to Focus picks up from there instead of starting over.
-function setMode(mode, { hold = true } = {}) {
-  if (timer.running) {
-    timer.remaining = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
-    clearInterval(timer.handle); timer.running = false; keepAwake(false);
-  }
-  const leavingFocus = timer.mode === "focus" && mode !== "focus";
-  if (leavingFocus && hold && timer.remaining > 0 && timer.remaining < lengthOf("focus")) {
-    timer.heldFocus = timer.remaining;
-    $("status").textContent = `Focus paused at ${fmt(timer.heldFocus)}. Press Start for your break.`;
-  }
-  timer.mode = mode;
-  if (mode === "focus" && timer.heldFocus) {
-    timer.remaining = timer.heldFocus;
-    timer.heldFocus = null;
-    $("status").textContent = `Back to focus. ${fmt(timer.remaining)} left. Press Resume.`;
-  } else {
-    timer.remaining = lengthOf(mode);
+// look at the Focus or Break clock. Nothing stops, nothing resets.
+function setView(k) {
+  view = k;
+  const a = active();
+  if (a && a !== k) {
+    say(k === "break"
+      ? "Focus is still running. Press Start when you want your break."
+      : `You’re on a break. Press ${left("focus") < lengthOf("focus") ? "Resume" : "Start"} to get back to focus.`);
+  } else if (a === k) {
+    const fl = left("focus");
+    say(k === "focus" ? "Focusing. Phone face down." : fl < lengthOf("focus") ? `On a break. Your focus is paused at ${fmt(fl)}.` : "On a break. Stretch, drink water.");
+  } else if (!a) {
+    say(k === "focus" && left("focus") < lengthOf("focus") ? `Focus paused at ${fmt(left("focus"))}. Press Resume.` : k === "focus" ? "Ready when you are." : "Press Start for your break.");
   }
   renderTimer();
-  announceTimer();
 }
 
-// start this mode again from its full length (Reset, R key, a new focus length)
-function resetMode() {
-  if (timer.mode === "focus") timer.heldFocus = null;
-  if (timer.running) { clearInterval(timer.handle); timer.running = false; keepAwake(false); }
-  timer.remaining = lengthOf(timer.mode);
+// start the clock you're looking at again from its full length (Reset, R key, a new length)
+function resetClock(k = view) {
+  stopClock(k);
+  clocks[k].remaining = lengthOf(k);
   renderTimer();
   announceTimer();
 }
 
 function tick() {
-  timer.remaining = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
-  renderTimer();
-  if (timer.remaining === 0) finish(true);
+  const a = active();
+  if (!a) { clearInterval(tickHandle); tickHandle = null; return; }
+  if (left(a) <= 0) finish(a, true);
+  else renderTimer();
 }
 
-function finish(completed) {
-  const was = timer.mode;
+// a clock ran out (completed) or was skipped
+function finish(k, completed) {
+  stopClock(k);
   if (completed) Sound.chime();
-  let next;
-  if (was === "focus") {
-    if (completed) {
-      logSession(settings.focusLen);
-      timer.done += 1;
-    }
-    next = "break";
+  if (k === "focus") {
+    if (completed) { logSession(settings.focusLen); roundDone += 1; }
+    clocks.focus.remaining = lengthOf("focus");
+    if (!clocks.break.running) clocks.break.remaining = lengthOf("break");
+    view = "break";
+    say(completed
+      ? (roundDone >= ROUND ? "Four sessions done! Take a longer break if you need one." : "Session done. Take a break.")
+      : "Skipped. Take a break, or start a new focus session.");
   } else {
-    if (timer.done >= ROUND) timer.done = 0; // a round of 4 is done: start fresh dots
-    next = "focus";
+    if (roundDone >= ROUND) roundDone = 0; // a round of 4 is done: start fresh dots
+    clocks.break.remaining = lengthOf("break");
+    view = "focus";
+    const fl = left("focus");
+    say(fl < lengthOf("focus") ? `Break’s over. ${fmt(fl)} of focus left. Press Resume.` : "Break’s over. Ready for the next one?");
+    // a break that ran out (not skipped) gets the "time's up" pop-up
+    if (completed) document.dispatchEvent(new CustomEvent("nook:breakover"));
   }
-  // a finished or skipped focus session isn't held for later
-  setMode(next, { hold: false });
-  const resumed = was !== "focus" && timer.remaining < lengthOf("focus");
-  if (completed) {
-    $("status").textContent = was === "focus"
-      ? (timer.done >= ROUND ? "Four sessions done! Take a longer break if you need one." : "Session done. Take a break.")
-      : resumed ? `Break’s over. ${fmt(timer.remaining)} of focus left. Press Resume.` : "Break’s over. Ready for the next one?";
-  } else if (!resumed) {
-    $("status").textContent = "Skipped.";
-  }
-  // a break that ran out (not skipped) gets the "time's up" pop-up
-  if (completed && was !== "focus") document.dispatchEvent(new CustomEvent("nook:breakover"));
+  renderTimer();
+  announceTimer();
 }
 
-$("startBtn").addEventListener("click", () => (timer.running ? pause() : start()));
-$("resetBtn").addEventListener("click", () => { resetMode(); $("status").textContent = "Reset."; });
-$("skipBtn").addEventListener("click", () => finish(false));
-document.querySelectorAll(".mode").forEach((b) => b.addEventListener("click", () => {
-  if (b.dataset.mode !== timer.mode) setMode(b.dataset.mode); // tapping the mode you're in does nothing
-}));
+$("startBtn").addEventListener("click", () => (clocks[view].running ? pause(view) : start(view)));
+$("resetBtn").addEventListener("click", () => { resetClock(view); say("Reset."); });
+$("skipBtn").addEventListener("click", () => finish(view, false));
+document.querySelectorAll(".mode").forEach((b) => b.addEventListener("click", () => setView(b.dataset.mode)));
 document.querySelectorAll(".len[data-blen]").forEach((b) => b.addEventListener("click", () => {
   settings.breakLen = Number(b.dataset.blen);
   store.set("settings", settings);
-  if (timer.mode !== "focus") resetMode(); // your held focus time stays safe
+  resetClock("break"); // your focus time stays safe
 }));
 document.querySelectorAll(".len[data-len]").forEach((b) => b.addEventListener("click", () => {
   settings.focusLen = Number(b.dataset.len);
   store.set("settings", settings);
-  timer.heldFocus = null; // a new length starts a fresh session
-  resetMode();
+  resetClock("focus"); // a new length starts a fresh session
 }));
+// the clocks for other parts of Nook (the break pop-up)
+window.Clock = { clocks, left, active, start, pause, setView, lengthOf };
 document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => setScene(b.dataset.scene)));
 
 document.addEventListener("keydown", (e) => {
@@ -444,8 +480,8 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !$("avatarCard").hidden && !firstVisitPending) $("avatarCard").hidden = true;
     return;
   }
-  if (e.code === "Space") { e.preventDefault(); timer.running ? pause() : start(); }
-  if (e.key === "r" || e.key === "R") resetMode();
+  if (e.code === "Space") { e.preventDefault(); clocks[view].running ? pause(view) : start(view); }
+  if (e.key === "r" || e.key === "R") resetClock(view);
 });
 
 World.on("tapAway", () => setDrawer(null, false));
@@ -453,7 +489,7 @@ World.on("blockedWay", () => toast("Someone’s in the way. Walk around them or 
 
 // ---------- leaving and coming back ----------
 $("leaveBtn").addEventListener("click", () => {
-  if (timer.running) pause();
+  pause();
   World.standUp();
   setDrawer(null, false);
   if (soundWanted) Sound.setEnabled(false);
@@ -564,7 +600,9 @@ World.start();
 const savedMix = settings.mix;
 setScene(settings.scene || "morning", !savedMix);
 if (savedMix) { settings.mix = savedMix; renderMixer(); }
-setMode("focus");
+clocks.focus.remaining = lengthOf("focus");
+clocks.break.remaining = lengthOf("break");
+renderTimer();
 renderTasks();
 renderStats();
 if (firstVisit) openAvatar();
