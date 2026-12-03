@@ -66,3 +66,7 @@ Open `index.html` in a browser. No install or build step needed.
 HTML, CSS, JavaScript (no frameworks), Canvas 2D, Web Audio API, Supabase (Postgres, Realtime, Storage, row level security), Cloudflare Pages Functions, Google Gemini API.
 
 Built by Sadman Mahmood.
+
+## License
+Copyright © 2026 Sadman Mahmood. All rights reserved.
+You can read this code to learn from it or to review my work, but you can't copy, reuse, modify or host it without my written permission. See [LICENSE](LICENSE). For permission, contact iubnook@gmail.com.

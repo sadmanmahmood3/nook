@@ -1,0 +1,30 @@
+Copyright (c) 2026 Sadman Mahmood. All rights reserved.
+
+Nook (https://nook-iub.pages.dev) and all of the files in this repository,
+including its source code, design, artwork, text and videos, are the property
+of Sadman Mahmood.
+
+You may view this code, and read it to learn from it or to evaluate the
+author's work (for example, as part of a job application).
+
+You may NOT, without written permission from the author:
+  - copy, reproduce or redistribute this code or any part of it;
+  - modify it or build other works based on it;
+  - host, publish or run it, or any copy of it, as a website, app or service;
+  - use it, or any part of it, for any commercial purpose;
+  - use the name "Nook", its logo, artwork or videos for your own product.
+
+Because this repository is public on GitHub, GitHub's Terms of Service let
+GitHub users view and fork it on GitHub. That does not grant any of the rights
+listed above.
+
+Parts of Nook that come from others keep their own licences. They are loaded
+from outside this repository and are not covered by this notice:
+  - the Supabase JavaScript library (MIT License);
+  - Google Fonts (SIL Open Font License).
+
+For permission to use any part of Nook, contact: iubnook@gmail.com
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
