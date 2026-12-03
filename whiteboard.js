@@ -48,6 +48,7 @@
   function open() {
     ensureBoard();
     layer.hidden = false;
+    World.hold("whiteboard", true);
     setUnread(false);
     showWho();
     requestAnimationFrame(() => board.fit());
@@ -55,6 +56,7 @@
   function close() {
     if (board) board.commitText();
     layer.hidden = true;
+    World.hold("whiteboard", false);
   }
 
   function enter(t) {

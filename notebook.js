@@ -82,6 +82,7 @@
     if (!World.seated) { toast("Sit at a desk first, then turn on Focus mode."); return; }
     on = true;
     document.body.classList.add("focus-mode");
+    World.hold("focus", true);
     layer.hidden = false;
     if (World.isTouch || innerWidth <= 760) { $("dock").classList.add("compact"); $("dockMore").textContent = "More"; }
     place();
@@ -99,6 +100,7 @@
     on = false;
     if (board) { board.commitText(); save(); }
     document.body.classList.remove("focus-mode");
+    World.hold("focus", false);
     layer.hidden = true;
     btn.querySelector(".fb-label").textContent = "Focus mode";
     btn.setAttribute("aria-label", "Focus mode");

@@ -232,11 +232,12 @@
   // ---------- open / close ----------
   function open() {
     layer.hidden = false;
+    World.hold("games", true);
     btn.classList.remove("has-new");
     if (!tableId && !vsBot) setBot(true);
     render();
   }
-  function close() { layer.hidden = true; }
+  function close() { layer.hidden = true; World.hold("games", false); }
 
   function enter(t) {
     tableId = t.id;

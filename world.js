@@ -1312,7 +1312,11 @@ const World = (() => {
     drawMinimap();
   }
 
+  // while the notebook, whiteboard or games cover the (blurred) library, stop
+  // redrawing it: a blurred picture that changes 60 times a second is very heavy for phones
+  const holds = new Set();
   function frame(t) {
+    if (holds.size) { last = t; requestAnimationFrame(frame); return; }
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016);
     last = t;
     update(dt, t);
@@ -1578,6 +1582,7 @@ const World = (() => {
       const c = chars.find((x) => x.id === id);
       return c && c.seated ? c.seated.table.id : null;
     },
+    hold(reason, on) { if (on) holds.add(reason); else holds.delete(reason); },
     say(id, text) {
       const c = id === "me" ? player : chars.find((x) => x.id === id);
       if (c) c.say = { text: String(text).replace(/\s+/g, " ").trim(), until: performance.now() + 6000 };

@@ -141,6 +141,21 @@ window.Board = (() => {
       c.stroke();
       c.globalAlpha = 1;
     }
+    // add just the newest bit of a pen line to the canvas (no full redraw),
+    // so ink appears under your finger straight away
+    function inkTail(it, from) {
+      if (queued) return; // a full redraw is already on its way
+      const p = it.p;
+      if (p.length - from < 4) return;
+      ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
+      ctx.strokeStyle = it.c;
+      ctx.lineWidth = it.w;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.beginPath();
+      ctx.moveTo(p[from], p[from + 1]);
+      for (let i = from + 2; i < p.length; i += 2) ctx.lineTo(p[i], p[i + 1]);
+      ctx.stroke();
+    }
     let queued = false;
     function draw() {
       if (queued) return;
@@ -178,7 +193,9 @@ window.Board = (() => {
     });
     cv.addEventListener("pointermove", (e) => {
       if (e.pointerId !== ptr) return;
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      const co = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
+      const evs = co && co.length ? co : [e]; // some browsers give an empty list
+      const from = drawing ? drawing.p.length - 2 : 0;
       for (const ev of evs) {
         const [x, y] = at(ev);
         if (tool === "eraser") { eraseAt(x, y); continue; }
@@ -191,12 +208,12 @@ window.Board = (() => {
         pending.push(x, y);
       }
       if (pending.length && !flushTimer) flushTimer = setTimeout(flush, 120);
-      draw();
+      if (drawing && drawing.t === "s") inkTail(drawing, from); else draw();
     });
     const end = (e) => {
       if (e.pointerId !== ptr) return;
       ptr = null;
-      if (drawing) { flush(); fire("change"); }
+      if (drawing) { flush(); draw(); fire("change"); } // one clean redraw when the line is finished
       drawing = null;
       if (tool === "eraser" && erased.length) { emitOp({ o: "del", ids: erased }); erased = []; fire("change"); }
     };
