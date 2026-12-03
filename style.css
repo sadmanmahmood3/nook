@@ -646,6 +646,44 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 /* in Four in a row X is yellow */
 .game-card:has(.c4) .mark.x { background: #e0b12e; }
 
+/* ---------- Break's over ---------- */
+.game-break {
+  margin-left: auto; align-self: center; padding: 5px 10px; border-radius: 999px;
+  font: 700 12.5px/1 var(--font-body); background: var(--track); color: var(--ink); white-space: nowrap;
+}
+.game-break.ending { background: var(--accent); color: var(--accent-ink); animation: pulse 1s infinite; }
+@keyframes pulse { 50% { transform: scale(1.08); } }
+.break-layer { z-index: 30; background: rgba(10, 12, 16, 0.55); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.break-card { position: relative; width: min(380px, 100%); align-items: center; text-align: center; padding: 26px 24px 22px; }
+.break-card .drawer-close { position: absolute; top: 12px; right: 12px; }
+.break-card h2 { margin: 4px 0 0; font: 800 30px/1.1 var(--font-display); }
+.bo-line { margin: 0; font-size: 16px; font-weight: 600; }
+.bo-meta { margin: 0; font-size: 13px; color: var(--ink-soft); }
+.bo-actions { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; width: 100%; }
+.bo-actions .btn { width: 100%; padding: 12px; font-size: 15px; }
+.bo-clock { position: relative; width: 86px; height: 86px; }
+.bo-face {
+  position: absolute; inset: 8px; border-radius: 50%;
+  background: #fffdf8; border: 6px solid var(--accent); box-shadow: 0 8px 22px -8px rgba(0,0,0,0.4);
+}
+.bo-face i { position: absolute; left: 50%; bottom: 50%; width: 4px; margin-left: -2px; border-radius: 2px; background: #1f2430; transform-origin: 50% 100%; }
+.bo-face .h { height: 18px; transform: rotate(0deg); }
+.bo-face .m { height: 24px; transform: rotate(120deg); }
+.bo-bell { position: absolute; top: 0; width: 26px; height: 18px; border-radius: 26px 26px 4px 4px; background: var(--accent); }
+.bo-bell.l { left: 4px; transform: rotate(-30deg); }
+.bo-bell.r { right: 4px; transform: rotate(30deg); }
+.break-layer.ring .bo-clock { animation: ring 0.9s ease-in-out 2; }
+.break-layer.ring .break-card { animation: pop 0.35s ease-out; }
+@keyframes ring {
+  0%, 100% { transform: rotate(0); }
+  10%, 30%, 50%, 70% { transform: rotate(-14deg); }
+  20%, 40%, 60%, 80% { transform: rotate(14deg); }
+}
+@keyframes pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .break-layer.ring .bo-clock, .break-layer.ring .break-card, .game-break.ending { animation: none; }
+}
+
 /* ---------- Focus mode ---------- */
 #scene { transition: filter 0.5s ease; }
 body.focus-mode #scene { filter: blur(10px) brightness(0.72) saturate(0.85); }

@@ -354,6 +354,7 @@
               <button type="button" class="seg" data-game="c4" aria-pressed="false">Four in a row</button>
             </div>
           </div>
+          <span class="game-break" id="gameBreak" hidden></span>
           <button type="button" class="drawer-close" id="gameClose" aria-label="Close games">×</button>
         </header>
         <div class="game-seats">
@@ -366,6 +367,21 @@
         <div class="game-foot">
           <button type="button" class="btn primary" id="gameAgain" hidden>Play again</button>
           <button type="button" class="link-btn" id="gameBotBtn">Play the computer</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- break's over -->
+    <div class="tool-layer break-layer" id="breakLayer" hidden>
+      <section class="tool-card break-card" role="alertdialog" aria-labelledby="boTitle" aria-describedby="boLine">
+        <button type="button" class="drawer-close" id="boClose" aria-label="Close">×</button>
+        <div class="bo-clock" aria-hidden="true"><span class="bo-bell l"></span><span class="bo-bell r"></span><span class="bo-face"><i class="h"></i><i class="m"></i></span></div>
+        <h2 id="boTitle">Time’s up!</h2>
+        <p class="bo-line" id="boLine">Time to get back to your studies.</p>
+        <p class="bo-meta" id="boMeta"></p>
+        <div class="bo-actions">
+          <button type="button" class="btn primary" id="boGo">Back to studying</button>
+          <button type="button" class="link-btn" id="boSnooze">Just 1 more minute 🙏</button>
         </div>
       </section>
     </div>
@@ -416,6 +432,7 @@
   <script src="board.js"></script>
   <script src="whiteboard.js"></script>
   <script src="games.js"></script>
+  <script src="breaktime.js"></script>
   <script src="notebook.js"></script>
   <script src="ai.js"></script>
   <script src="controls.js"></script>

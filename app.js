@@ -413,6 +413,8 @@ function finish(completed) {
   } else if (!resumed) {
     $("status").textContent = "Skipped.";
   }
+  // a break that ran out (not skipped) gets the "time's up" pop-up
+  if (completed && was !== "focus") document.dispatchEvent(new CustomEvent("nook:breakover"));
 }
 
 $("startBtn").addEventListener("click", () => (timer.running ? pause() : start()));
