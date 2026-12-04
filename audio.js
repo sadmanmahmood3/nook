@@ -1,5 +1,6 @@
 // audio.js — every ambient sound is generated live with the Web Audio API,
 // so the project needs no audio files and has no licensing issues.
+// (Optional: a rain recording you have the rights to can be added as sounds/rain.mp3.)
 const Sound = (() => {
   let ctx = null;
   let master = null;
@@ -7,12 +8,13 @@ const Sound = (() => {
 
   // Each layer: label, how loud it is at 100%, and its current volume (0..1)
   const layers = {
-    rain:     { label: "Rain",     scale: 0.55, vol: 0 },
+    rain:     { label: "Rain",     scale: 1.1,  vol: 0 },
     birds:    { label: "Birds",    scale: 0.9,  vol: 0 },
     wind:     { label: "Wind",     scale: 1.3,  vol: 0 },
     crickets: { label: "Crickets", scale: 0.6,  vol: 0 },
     cafe:     { label: "Café",     scale: 1.0,  vol: 0 },
-    brown:    { label: "Hum",      scale: 0.7,  vol: 0 },
+    brown:    { label: "Library",  scale: 0.4,  vol: 0 },
+    lofi:     { label: "Lo-fi keys", scale: 1.6, vol: 0 },
   };
 
   // ---------- helpers ----------
@@ -41,6 +43,44 @@ const Sound = (() => {
           last = (last + 0.02 * w) / 1.02;
           d[i] = last * 3.5;
         }
+      }
+    }
+    return buf;
+  }
+
+  // a few seconds of rain patter: thousands of tiny drops, each a short burst of
+  // noise, some bright and some dull, at random loudness
+  function rainTexture(seconds) {
+    const sr = ctx.sampleRate, len = Math.floor(sr * seconds);
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      const drops = Math.floor(seconds * 420);
+      for (let n = 0; n < drops; n++) {
+        const at = Math.floor(Math.random() * len);
+        const amp = Math.pow(Math.random(), 2.2) * 0.5;
+        const dur = Math.floor(sr * (0.002 + Math.random() * 0.006));
+        const dull = 0.2 + Math.random() * 0.7; // how muffled this drop is
+        let y = 0;
+        for (let i = 0; i < dur; i++) {
+          const idx = (at + i) % len;
+          y = y * dull + (Math.random() * 2 - 1) * (1 - dull);
+          d[idx] += y * amp * Math.exp(-i / (dur * 0.3));
+        }
+      }
+    }
+    return buf;
+  }
+  // vinyl crackle: rare little clicks
+  function crackleBuffer() {
+    const sr = ctx.sampleRate, len = sr * 5;
+    const buf = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let n = 0; n < 90; n++) {
+        const at = Math.floor(Math.random() * (len - 40));
+        const a = (Math.random() * 2 - 1) * Math.random() * 0.25;
+        for (let i = 0; i < 30; i++) d[at + i] += a * Math.exp(-i / 6) * (i % 2 ? -1 : 1);
       }
     }
     return buf;
@@ -96,22 +136,87 @@ const Sound = (() => {
       layers[name].gain = g;
     }
 
-    // Rain: filtered pink noise + random droplet ticks
+    // Rain: a bed of thousands of tiny drops, louder drips on the window,
+    // a trickle from the gutter and, now and then, thunder far away.
+    // If a real recording is added at sounds/rain.mp3 (one you have the right to use),
+    // it plays instead of the generated bed.
     {
       const out = layers.rain.gain;
-      loop(pink).connect(filter("highpass", 450)).connect(filter("lowpass", 7000)).connect(out);
+      const bed = ctx.createGain();
+      bed.gain.value = 1;
+      bed.connect(out);
+      // soft "shhh" of rain on the roof
+      const shh = ctx.createGain();
+      shh.gain.value = 0.32;
+      loop(pink).connect(filter("highpass", 220)).connect(filter("lowpass", 2600)).connect(shh).connect(bed);
+      // the patter: a few seconds of pre-made random drops, looped
+      const tex = rainTexture(6);
+      const patter = ctx.createGain();
+      patter.gain.value = 0.9;
+      loop(tex).connect(filter("lowpass", 6500)).connect(patter).connect(bed);
+      // slow gusts: the rain gets a little heavier and lighter
+      const gust = ctx.createOscillator();
+      gust.frequency.value = 0.06;
+      const gustAmt = ctx.createGain();
+      gustAmt.gain.value = 0.18;
+      gust.connect(gustAmt).connect(bed.gain);
+      gust.start();
+      // a real recording, if one has been added
+      fetch("sounds/rain.mp3").then((r) => (r.ok ? r.arrayBuffer() : null)).then((data) => data && ctx.decodeAudioData(data)).then((buf) => {
+        if (!buf) return;
+        const g = ctx.createGain();
+        g.gain.value = 1.6;
+        loop(buf).connect(g).connect(out);
+        bed.disconnect();
+      }).catch(() => {});
+
+      // bigger drips on the window: little "plip" sounds
       every("rain", () => {
-        const t = ctx.currentTime;
-        const src = ctx.createBufferSource();
-        src.buffer = white;
-        const bp = filter("bandpass", rand(2200, 6000), 6);
+        const t = ctx.currentTime + 0.01;
+        const o = ctx.createOscillator();
+        const f = rand(900, 2600);
+        o.frequency.setValueAtTime(f, t);
+        o.frequency.exponentialRampToValueAtTime(f * rand(1.4, 2.2), t + 0.035);
         const env = ctx.createGain();
-        env.gain.setValueAtTime(rand(0.15, 0.5), t);
-        env.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-        src.connect(bp).connect(env);
-        panTo(env, rand(-0.8, 0.8)).connect(out);
-        src.start(t, Math.random() * 3, 0.06);
-        return rand(25, 140);
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(rand(0.02, 0.07), t + 0.004);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + rand(0.04, 0.09));
+        o.connect(env);
+        panTo(env, rand(-0.9, 0.9)).connect(out);
+        o.start(t);
+        o.stop(t + 0.12);
+        return rand(180, 1300);
+      });
+      // a trickle from the gutter
+      {
+        const tr = ctx.createGain();
+        tr.gain.value = 0;
+        loop(white).connect(filter("bandpass", 1100, 4)).connect(tr);
+        panTo(tr, 0.55).connect(out);
+        every("rain", () => {
+          tr.gain.setTargetAtTime(rand(0, 0.05), ctx.currentTime, 0.05);
+          return rand(60, 180);
+        });
+      }
+      // distant thunder, every minute or two
+      let nextThunder = 25;
+      every("rain", () => {
+        nextThunder -= 1;
+        if (nextThunder > 0) return 1000;
+        nextThunder = Math.round(rand(55, 130));
+        const t = ctx.currentTime + 0.05;
+        const src = ctx.createBufferSource();
+        src.buffer = brown;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(rand(0.5, 0.9), t + rand(0.6, 1.4));
+        env.gain.exponentialRampToValueAtTime(0.25, t + 2.5);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + rand(6, 8));
+        src.connect(filter("lowpass", 160, 0.5)).connect(env);
+        panTo(env, rand(-0.5, 0.5)).connect(out);
+        src.start(t, Math.random() * 2);
+        src.stop(t + 8.5);
+        return 1000;
       });
     }
 
@@ -223,8 +328,125 @@ const Sound = (() => {
       });
     }
 
-    // Hum: soft brown noise, like a fan or distant traffic
-    loop(brown).connect(filter("lowpass", 520)).connect(layers.brown.gain);
+    // Library: the quiet sound of a reading room. A soft room tone, and now and then
+    // a page turning or a pencil scribbling somewhere nearby.
+    {
+      const out = layers.brown.gain;
+      const room = ctx.createGain();
+      room.gain.value = 0.55;
+      loop(brown).connect(filter("lowpass", 300)).connect(room).connect(out);
+      const air = ctx.createGain();
+      air.gain.value = 0.05;
+      loop(pink).connect(filter("lowpass", 1400)).connect(air).connect(out);
+      // page turns
+      every("brown", () => {
+        const t = ctx.currentTime + 0.02;
+        const src = ctx.createBufferSource();
+        src.buffer = white;
+        const bp = filter("bandpass", 1600, 1.2);
+        bp.frequency.setValueAtTime(1300, t);
+        bp.frequency.exponentialRampToValueAtTime(rand(3500, 5000), t + 0.3);
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(rand(0.06, 0.12), t + 0.06);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + rand(0.3, 0.45));
+        src.connect(bp).connect(env);
+        panTo(env, rand(-0.8, 0.8)).connect(out);
+        src.start(t, Math.random() * 3, 0.5);
+        return rand(9000, 26000);
+      });
+      // pencil scribbles
+      every("brown", () => {
+        const t = ctx.currentTime + 0.02;
+        const dur = rand(0.7, 1.8);
+        const src = ctx.createBufferSource();
+        src.buffer = white;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        // short strokes: the sound comes and goes many times a second
+        let k = t;
+        while (k < t + dur) {
+          env.gain.setValueAtTime(0.0001, k);
+          env.gain.linearRampToValueAtTime(rand(0.012, 0.028), k + 0.03);
+          env.gain.linearRampToValueAtTime(0.0001, k + rand(0.07, 0.14));
+          k += rand(0.09, 0.16);
+        }
+        src.connect(filter("bandpass", rand(4200, 6000), 1.5)).connect(env);
+        panTo(env, rand(-0.7, 0.7)).connect(out);
+        src.start(t, Math.random() * 3, dur + 0.2);
+        return rand(14000, 38000);
+      });
+    }
+
+    // Lo-fi keys: slow, soft electric-piano chords with a little vinyl crackle.
+    // Calm enough to study to; it never repeats exactly.
+    {
+      const out = layers.lofi.gain;
+      const tone = filter("lowpass", 2400, 0.4);
+      tone.connect(out);
+      // a soft echo for space
+      const echo = ctx.createDelay(1);
+      echo.delayTime.value = 0.42;
+      const fb = ctx.createGain();
+      fb.gain.value = 0.28;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.25;
+      tone.connect(echo).connect(fb).connect(echo);
+      echo.connect(wet).connect(out);
+      // vinyl crackle
+      const crackle = ctx.createGain();
+      crackle.gain.value = 0.35;
+      loop(crackleBuffer()).connect(filter("highpass", 900)).connect(crackle).connect(out);
+
+      const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+      const PROGS = [
+        [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60, 64], [48, 52, 55, 59, 62]], // Fmaj7 Em7 Dm9 Cmaj9
+        [[57, 60, 64, 67], [53, 57, 60, 64], [48, 52, 55, 59], [55, 59, 62, 65]],         // Am7 Fmaj7 Cmaj7 G7
+        [[50, 53, 57, 60], [55, 59, 62, 65], [48, 52, 55, 59, 62], [57, 60, 64, 67]],     // Dm7 G7 Cmaj9 Am7
+      ];
+      const PENTA = [72, 74, 76, 79, 81, 84];
+      let prog = PROGS[0], bar = 0;
+      function key(f, t, len, vel, pan) {
+        const o = ctx.createOscillator();
+        o.type = "sine";
+        o.frequency.value = f;
+        const o2 = ctx.createOscillator();
+        o2.type = "triangle";
+        o2.frequency.value = f * 2;
+        const g2 = ctx.createGain();
+        g2.gain.value = 0.12;
+        const env = ctx.createGain();
+        env.gain.setValueAtTime(0.0001, t);
+        env.gain.exponentialRampToValueAtTime(vel, t + 0.02);
+        env.gain.exponentialRampToValueAtTime(vel * 0.4, t + 0.6);
+        env.gain.exponentialRampToValueAtTime(0.0001, t + len);
+        o.connect(env);
+        o2.connect(g2).connect(env);
+        panTo(env, pan).connect(tone);
+        o.start(t); o2.start(t);
+        o.stop(t + len + 0.05); o2.stop(t + len + 0.05);
+      }
+      every("lofi", () => {
+        const beat = 60 / 68;
+        const t = ctx.currentTime + 0.05;
+        if (bar % 8 === 0) prog = PROGS[Math.floor(Math.random() * PROGS.length)];
+        const chord = prog[bar % 4];
+        // the chord, gently rolled
+        chord.forEach((m, i) => key(midi(m), t + i * 0.035, beat * 4.2, 0.05, -0.3 + (0.6 * i) / chord.length));
+        // a soft bass note
+        key(midi(chord[0] - 12), t, beat * 3.5, 0.06, 0);
+        // a few melody notes, not every bar
+        if (Math.random() < 0.7) {
+          const n = Math.floor(rand(1, 4));
+          for (let i = 0; i < n; i++) {
+            const when = t + beat * (1.5 + Math.floor(rand(0, 4)) * 0.5);
+            key(midi(PENTA[Math.floor(Math.random() * PENTA.length)]), when, beat * 1.6, 0.035, rand(-0.4, 0.4));
+          }
+        }
+        bar++;
+        return beat * 4 * 1000;
+      });
+    }
 
     // apply any volumes set before audio started
     for (const name in layers) setVolume(name, layers[name].vol);

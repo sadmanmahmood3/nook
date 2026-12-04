@@ -96,6 +96,7 @@
   // ---------- changes ----------
   function commit(next) {
     st = next;
+    document.dispatchEvent(new CustomEvent("nook:gamemove"));
     if (!vsBot && tableId) { lastFrom = me(); Net.tableSend("game", { st }); }
     render();
     if (vsBot && !st.win && st.turn === "o") {
@@ -278,6 +279,7 @@
     if (n.seq < st.seq || (n.seq === st.seq && m.from > lastFrom && lastFrom)) return;
     const before = st;
     st = n; lastFrom = m.from;
+    document.dispatchEvent(new CustomEvent("nook:gamemove"));
     render();
     // someone is looking for an opponent
     const waiting = (player("x") && !player("o")) || (!player("x") && player("o"));

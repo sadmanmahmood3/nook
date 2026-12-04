@@ -111,6 +111,7 @@
     seen.add(m.id);
     const name = World.nameOf(m.from);
     addMessage(name, m.text, m.at, false);
+    document.dispatchEvent(new CustomEvent("nook:chatmsg"));
     World.say(m.from, m.text);
     if (!isOpen()) {
       setUnread(unread + 1);
@@ -129,6 +130,7 @@
       const m = await Net.sendChat(text);
       seen.add(m.id);
       addMessage("You", m.text, Date.now(), true);
+      document.dispatchEvent(new CustomEvent("nook:chatmsg"));
       World.say("me", m.text);
     } catch {
       input.value = text;

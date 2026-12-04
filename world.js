@@ -40,9 +40,9 @@ const World = (() => {
   };
 
   const ZONES = {
-    hall:  { name: "Reading hall", hint: "Quiet study. Pick any free desk." },
-    cafe:  { name: "Café corner", hint: "Talking is okay here." },
-    group: { name: "Group tables", hint: "Sit together with friends." },
+    hall:  { name: "Reading hall", hint: "Quiet study. Pick any free desk, or tap someone to wave 👋" },
+    cafe:  { name: "Café corner", hint: "Sit at a table, then tap Chat to talk with the person next to you 💬" },
+    group: { name: "Group tables", hint: "Sit down, then tap Chat to talk, draw and play with your table 💬" },
   };
   const zoneAt = (x, y) => (y > GROUP_Y ? "group" : x > wallX(y) ? "cafe" : "hall");
 
@@ -366,7 +366,7 @@ const World = (() => {
     const p = c.path[0];
     const dx = p.x - c.x, dy = p.y - c.y;
     const d = Math.hypot(dx, dy);
-    const speed = (c.isLibrarian ? 95 : 175) * dt;
+    const speed = (c.isLibrarian ? (libTask ? 165 : 95) : 175) * dt; // a bit quicker when someone needs her
     c.state = "walk";
     c.phase += dt * 11;
     if (Math.abs(dx) > 0.5) c.dir = dx > 0 ? 1 : -1;
@@ -1197,6 +1197,23 @@ const World = (() => {
     render(performance.now());
   }
 
+  // the librarian walks over to you and says something (a short line in a speech bubble)
+  let libTask = null;
+  function librarianVisit(msg) {
+    if (!chars.includes(librarian)) return false;
+    // stand beside you (not in front, where she'd hide your name tag)
+    const spots = [[150, 30], [-150, 30], [160, -30], [-160, -30], [130, 70], [-130, 70], [0, 95], [0, -80]];
+    let to = null;
+    for (const [dx, dy] of spots) {
+      const x = player.x + dx, y = player.y + dy;
+      if (y > FLOOR_TOP && y < FLOOR_BOTTOM && !blocked(x, y) && !bodyAt(librarian, x, y)) { to = { x, y }; break; }
+    }
+    if (!to) to = randomFreePoint();
+    walkTo(librarian, to.x, to.y);
+    libTask = { msg, stage: "go" };
+    return true;
+  }
+
   function randomFreePoint() {
     for (let i = 0; i < 30; i++) {
       const x = 80 + rnd() * (WW - 160), y = FLOOR_TOP + rnd() * (FLOOR_BOTTOM - FLOOR_TOP);
@@ -1248,7 +1265,19 @@ const World = (() => {
     findNear();
     const z = zoneAt(player.x, player.y);
     if (z !== zone) { zone = z; emit("zone", z); }
-    if (!librarian.path.length) {
+    if (libTask) {
+      // walking over to someone, then saying something
+      if (libTask.stage === "go" && !librarian.path.length) {
+        libTask.stage = "talk";
+        libTask.until = performance.now() + 9000;
+        librarian.dir = player.x < librarian.x ? -1 : 1;
+        librarian.state = "stand";
+        librarian.say = { text: libTask.msg, until: libTask.until };
+      } else if (libTask.stage === "talk" && performance.now() > libTask.until) {
+        libTask = null;
+        librarian.idle = 2;
+      }
+    } else if (!librarian.path.length) {
       librarian.idle -= dt;
       if (librarian.idle <= 0) {
         const p = randomFreePoint();
@@ -1339,6 +1368,19 @@ const World = (() => {
     }
     return best;
   }
+  // the person under a tap (front-most first), not yourself
+  function personAt(p) {
+    let best = null;
+    for (const c of chars) {
+      if (c === player) continue;
+      const k = depth(c.y);
+      if (Math.abs(p.x - c.x) < 30 * k && p.y < c.y + 10 * k && p.y > c.y - 100 * k) {
+        if (!best || c.y > best.y) best = c;
+      }
+    }
+    return best;
+  }
+
   function inMap(e) {
     const m = mapRect;
     return m && e.clientX >= m.x - 6 && e.clientX <= m.x + m.w + 6 && e.clientY >= m.y - 6 && e.clientY <= m.y + m.h + 6;
@@ -1348,7 +1390,7 @@ const World = (() => {
     if (inMap(e)) { hovered = null; canvas.style.cursor = "pointer"; return; }
     const p = toWorld(e);
     hovered = seatAt(p);
-    canvas.style.cursor = (hovered && !hovered.occupant) || p.y > WALL ? "pointer" : "default";
+    canvas.style.cursor = personAt(p) || (hovered && !hovered.occupant) || p.y > WALL ? "pointer" : "default";
   });
   canvas.addEventListener("pointerleave", () => { hovered = null; });
   canvas.addEventListener("pointerdown", (e) => {
@@ -1368,6 +1410,16 @@ const World = (() => {
       return;
     }
     const p = toWorld(e);
+    // tapped a person: show what you can do with them (wave, see their files)
+    const who = personAt(p);
+    if (who) {
+      emit("person", {
+        id: who.id, name: who.look.name, bot: !!who.bot && !who.host, librarian: !!who.isLibrarian,
+        files: who.seated && who.seated.occupant === who ? who.files : 0,
+        x: e.clientX, y: e.clientY,
+      });
+      return;
+    }
     const st = seatAt(p);
     if (st) {
       const o = st.occupant;
@@ -1582,6 +1634,9 @@ const World = (() => {
       const c = chars.find((x) => x.id === id);
       return c && c.seated ? c.seated.table.id : null;
     },
+    showFiles(id) { emit("files", id); },
+    librarianVisit,
+    get librarianBusy() { return !!libTask; },
     hold(reason, on) { if (on) holds.add(reason); else holds.delete(reason); },
     say(id, text) {
       const c = id === "me" ? player : chars.find((x) => x.id === id);

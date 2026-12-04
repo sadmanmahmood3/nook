@@ -53,6 +53,7 @@
       if (tab === "blocked") await renderBlocked(body);
       if (tab === "storage") await renderStorage(body);
       if (tab === "visitors") await renderVisitors(body);
+      if (tab === "feedback") await renderFeedback(body);
     } catch (err) {
       body.innerHTML = "";
       body.append(el("p", "admin-empty", "Couldn’t load this: " + (err.message || err)));
@@ -245,6 +246,40 @@
       ul.append(li);
     }
     body.append(ul);
+  }
+
+  // ---------- feedback ----------
+  const FACES = ["", "😞", "😕", "😐", "🙂", "😍"];
+  async function renderFeedback(body) {
+    let rows;
+    try { rows = await Net.Admin.feedback(); }
+    catch (err) {
+      body.innerHTML = "";
+      const missing = /admin_feedback|does not exist|schema cache/i.test(err.message || "");
+      body.append(el("p", "admin-empty", missing
+        ? "Feedback isn’t set up yet. Run supabase/feedback.sql in the Supabase SQL Editor, then open this tab again."
+        : "Couldn’t load feedback: " + (err.message || err)));
+      return;
+    }
+    body.innerHTML = "";
+    if (!rows.length) { body.append(el("p", "admin-empty", "No feedback yet.")); return; }
+    const avg = rows.reduce((a, r) => a + r.rating, 0) / rows.length;
+    const counts = [5, 4, 3, 2, 1].map((n) => `${FACES[n]} ${rows.filter((r) => r.rating === n).length}`).join("   ");
+    body.append(el("p", "fine", `${rows.length} response${rows.length === 1 ? "" : "s"} · average ${avg.toFixed(1)} / 5 · ${counts}`));
+    for (const r of rows) {
+      const item = el("div", "admin-item");
+      const top = el("div", "row");
+      top.append(el("span", "fb-face", FACES[r.rating] || "?"));
+      top.append(el("strong", null, r.name || String(r.email).split("@")[0]));
+      top.append(el("span", "chip-tag", String(r.email).split("@")[0]));
+      item.append(top);
+      if (r.comment) item.append(el("p", "fb-comment", r.comment));
+      item.append(el("span", "meta", `${r.email} · ${when(r.created_at)}`));
+      const actions = el("div", "row");
+      actions.append(sureBtn("Delete", async () => { await Net.Admin.deleteFeedback(r.id); toast("Feedback deleted."); render(); }));
+      item.append(actions);
+      body.append(item);
+    }
   }
 
   async function renderStorage(body) {

@@ -88,6 +88,9 @@ const Net = (() => {
     room.on("broadcast", { event: "pos" }, ({ payload }) => {
       if (payload && payload.id !== me) emit("pos", payload);
     });
+    room.on("broadcast", { event: "wave" }, ({ payload }) => {
+      if (payload && typeof payload.from === "string" && payload.from !== me) emit("wave", { from: payload.from, to: String(payload.to || "") });
+    });
 
     room.subscribe(async (status) => {
       if (status === "SUBSCRIBED") {
@@ -171,6 +174,21 @@ const Net = (() => {
     if (table) sb.removeChannel(table);
     table = null; tableId = null;
   }
+  // feedback when leaving (only admins can read it)
+  async function sendFeedback(rating, comment, name) {
+    if (!sb) throw new Error("offline");
+    const { data, error } = await sb.rpc("send_feedback", { n_rating: rating, n_comment: comment, n_name: name });
+    if (error) throw error;
+    return data || { ok: false };
+  }
+
+  // wave at someone (everyone sees you wave; they get a little message)
+  function wave(to) {
+    if (!room) return false;
+    room.send({ type: "broadcast", event: "wave", payload: { from: me, to } }).catch(() => {});
+    return true;
+  }
+
   // send a whiteboard / game message to everyone at your table
   function tableSend(kind, data) {
     if (!table) return false;
@@ -311,6 +329,15 @@ const Net = (() => {
       if (error) throw error;
       return data || [];
     },
+    async feedback() {
+      const { data, error } = await sb.rpc("admin_feedback", { n_limit: 300 });
+      if (error) throw error;
+      return data || [];
+    },
+    async deleteFeedback(id) {
+      const { error } = await sb.rpc("admin_delete_feedback", { n_id: id });
+      if (error) throw error;
+    },
     async aiUsage(days) {
       const { data, error } = await sb.rpc("admin_ai_usage", { n_days: days });
       if (error) throw error;
@@ -333,7 +360,7 @@ const Net = (() => {
   };
 
   return {
-    start, on, update, sendPos, leave, rejoin, joinTable, leaveTable, sendChat, tableSend, token, signIn, signOut, report, cleanupMine, Admin,
+    start, on, update, sendPos, leave, rejoin, joinTable, leaveTable, sendChat, tableSend, token, wave, sendFeedback, signIn, signOut, report, cleanupMine, Admin,
     get admin() { return admin; },
     get user() { return user; },
     get domain() { return DOMAIN; },

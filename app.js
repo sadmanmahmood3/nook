@@ -27,10 +27,10 @@ function toast(text, ms = 3200) {
 // ---------- scenes ----------
 // Each scene comes with its own sound mix (0..1 per layer)
 const SCENE_MIX = {
-  morning: { birds: 0.6, wind: 0.25, rain: 0, crickets: 0, cafe: 0, brown: 0.1 },
-  rain:    { rain: 0.75, wind: 0.2, birds: 0, crickets: 0, cafe: 0, brown: 0.15 },
-  night:   { crickets: 0.55, wind: 0.3, rain: 0, birds: 0, cafe: 0, brown: 0.1 },
-  cafe:    { cafe: 0.7, brown: 0.2, rain: 0, birds: 0, wind: 0, crickets: 0 },
+  morning: { birds: 0.5, wind: 0.2, rain: 0, crickets: 0, cafe: 0, brown: 0.45, lofi: 0.4 },
+  rain:    { rain: 0.8, wind: 0.15, birds: 0, crickets: 0, cafe: 0, brown: 0.3, lofi: 0.25 },
+  night:   { crickets: 0.45, wind: 0.2, rain: 0, birds: 0, cafe: 0, brown: 0.35, lofi: 0.45 },
+  cafe:    { cafe: 0.7, brown: 0.1, rain: 0, birds: 0, wind: 0, crickets: 0, lofi: 0.3 },
 };
 const SCENE_LINES = {
   morning: "Fresh start. One task at a time.",
@@ -107,7 +107,7 @@ function applyRoomSound() {
 World.on("zone", (z) => {
   applyRoomSound();
   const info = World.ZONES[z];
-  if (info) toast(`${info.name}. ${info.hint}`);
+  if (info) toast(`${info.name}: ${info.hint}`, 5000);
 });
 
 function setSound(on) {

@@ -8,6 +8,9 @@ A cozy virtual library for IUB students. Make an avatar, walk in, pick a desk, a
 - Walk with arrow keys / WASD and press E to sit (computer), or use the joystick and Sit button (phone). Tapping also works
 - People can't walk through each other: you step around anyone standing in your way
 - Table chat: sit at a café table or group table to chat with the people at that table. Messages float above your head and aren't saved. The reading hall stays a quiet zone
+- Tap anyone in the library to wave at them 👋 (bots and the librarian wave back)
+- The librarian checks on you: she walks over after a long table chat or a long game, and tells you to take a real break after studying for an hour straight
+- Feedback when you leave: a quick rating and comment, readable in Admin → Feedback
 - Shared whiteboard at group tables: everyone at the table draws, writes and erases on the same board live (pen, highlighter, text, eraser, undo, save as image)
 - Table games: Tic-tac-toe and Four in a row with someone at your table, or against the computer
 - Focus mode: blurs the library around you and opens your own notebook (pages you can write and draw on, saved on your device). Press F or tap Focus mode
@@ -17,7 +20,7 @@ A cozy virtual library for IUB students. Make an avatar, walk in, pick a desk, a
 - Bot students and a wandering librarian (real students arrive in Phase 2)
 - Pomodoro timer with two separate clocks: 15 / 25 / 50 / 90 minute focus sessions and 5 / 10 / 15 minute breaks. Switching between the Focus and Break tabs never pauses or resets anything; starting a break pauses your focus and keeps its time. When a break runs out, a "Time's up!" pop-up calls you back to studying (even mid-game), with one "1 more minute" snooze Taking a break in the middle of a focus session keeps its time: after the break you resume where you stopped
 - Four scenes: Morning, Rainy, Night, Café change the light and the view outside
-- Ambient sound mixer: rain, birds, wind, crickets, café, hum. All sounds are generated with the Web Audio API, so there are no audio files
+- Ambient sound mixer: rain (with drips and distant thunder), birds, wind, crickets, café, library and lo-fi keys. All sounds are generated with the Web Audio API, so there are no audio files (a rain recording you have the rights to can be added as `sounds/rain.mp3`)
 - Today's task list
 - Daily focus minutes, sessions and day streak
 - Keyboard: arrows/WASD walk, `E` sit/stand, `Space` start/pause timer, `R` reset, `Enter` chat with your table, `F` focus mode
@@ -48,6 +51,10 @@ Open `index.html` in a browser. No install or build step needed.
 | `board.js` | The drawing surface used by the whiteboard and the notebook |
 | `whiteboard.js` | The shared whiteboard at group tables |
 | `games.js` | Tic-tac-toe and Four in a row |
+| `people.js` | Tap a person to wave at them |
+| `librarian.js` | When the librarian walks over to check on you |
+| `feedback.js` | The feedback form when you leave |
+| `supabase/feedback.sql` | Stores feedback (admins only can read it). Run after moderation.sql |
 | `breaktime.js` | The "Time's up" pop-up when a break ends, and the break countdown in the games window |
 | `notebook.js` | Focus mode and the personal notebook |
 | `ai.js` | The AI study helper panel |

@@ -275,6 +275,21 @@
         <span class="brand-mark big" aria-hidden="true"></span>
         <h2>You left the library</h2>
         <p>Your avatar, tasks and study streak are saved on this device. Come back whenever you’re ready.</p>
+        <div class="fb" id="fbBox" hidden>
+          <p class="fb-q">How was your time in Nook?</p>
+          <div class="fb-faces" role="group" aria-label="Your rating">
+            <button type="button" data-r="1" aria-label="Bad" title="Bad">😞</button>
+            <button type="button" data-r="2" aria-label="Not great" title="Not great">😕</button>
+            <button type="button" data-r="3" aria-label="Okay" title="Okay">😐</button>
+            <button type="button" data-r="4" aria-label="Good" title="Good">🙂</button>
+            <button type="button" data-r="5" aria-label="Loved it" title="Loved it">😍</button>
+          </div>
+          <label class="sr" for="fbText">Your feedback</label>
+          <textarea id="fbText" rows="3" maxlength="1000" placeholder="Anything we should add or fix? (optional)"></textarea>
+          <button type="button" class="btn" id="fbSend" disabled>Send feedback</button>
+          <p class="fb-note" id="fbNote" aria-live="polite"></p>
+        </div>
+        <p class="fb-thanks" id="fbThanks" hidden>Thanks for your feedback! 💛</p>
         <button type="button" class="btn primary" id="enterBtn">Enter the library</button>
       </div>
     </div>
@@ -311,6 +326,7 @@
         <button type="button" class="seg" id="tab-reports" data-tab="reports" aria-pressed="true">Reports</button>
         <button type="button" class="seg" id="tab-blocked" data-tab="blocked" aria-pressed="false">Blocked</button>
         <button type="button" class="seg" id="tab-visitors" data-tab="visitors" aria-pressed="false">Visitors</button>
+        <button type="button" class="seg" id="tab-feedback" data-tab="feedback" aria-pressed="false">Feedback</button>
         <button type="button" class="seg" id="tab-storage" data-tab="storage" aria-pressed="false">Storage</button>
       </div>
       <div class="admin-body" id="adminBody"></div>
@@ -369,6 +385,16 @@
           <button type="button" class="link-btn" id="gameBotBtn">Play the computer</button>
         </div>
       </section>
+    </div>
+
+    <!-- tap a person -->
+    <div class="person-menu" id="personMenu" role="dialog" aria-labelledby="pmName" hidden>
+      <strong id="pmName"></strong>
+      <span id="pmWhat"></span>
+      <div class="pm-actions">
+        <button type="button" class="btn small primary" id="pmWave">👋 Wave</button>
+        <button type="button" class="btn small" id="pmFiles" hidden></button>
+      </div>
     </div>
 
     <!-- break's over -->
@@ -433,6 +459,9 @@
   <script src="whiteboard.js"></script>
   <script src="games.js"></script>
   <script src="breaktime.js"></script>
+  <script src="people.js"></script>
+  <script src="librarian.js"></script>
+  <script src="feedback.js"></script>
   <script src="notebook.js"></script>
   <script src="ai.js"></script>
   <script src="controls.js"></script>
