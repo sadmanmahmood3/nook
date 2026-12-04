@@ -24,6 +24,7 @@
           <strong>Nook</strong>
           <small id="brandSub">IUB study lounge</small>
         </div>
+        <button type="button" class="info-btn" id="infoBtn" aria-label="What you can do in Nook" title="What you can do here">i</button>
       </div>
 
       <nav class="scenes" aria-label="Choose a scene">
@@ -226,6 +227,33 @@
       </p>
       <div class="avatar-actions">
         <button type="button" class="btn primary" id="avatarSave">Enter the library</button>
+      </div>
+    </div>
+
+    <div class="avatar-card guide-card" id="guideCard" role="dialog" aria-labelledby="guideTitle" hidden>
+      <div class="avatar-head guide-head">
+        <div>
+          <h2 id="guideTitle">What you can do in Nook</h2>
+          <p>A quick tour of everything in the library.</p>
+        </div>
+        <button type="button" class="drawer-close" id="guideClose" aria-label="Close">×</button>
+      </div>
+      <ul class="guide-list">
+        <li><span class="g-ico">🪑</span><div><strong>Find a desk</strong><p>Walk with the joystick (or tap the floor), then sit at any free chair.</p></div></li>
+        <li><span class="g-ico">⏱️</span><div><strong>Focus timer</strong><p>Pick 15, 25, 50 or 90 minutes and press Start. Take a break when it ends, and Nook tells you when the break is over.</p></div></li>
+        <li><span class="g-ico">👁️</span><div><strong>Focus mode</strong><p>Tap the eye on the timer to blur the room and open your own notebook for notes and drawings.</p></div></li>
+        <li><span class="g-ico">💬</span><div><strong>Talk at tables</strong><p>Sit at a café or group table, then tap Chat to talk with the people sitting with you.</p></div></li>
+        <li><span class="g-ico">🖍️</span><div><strong>Whiteboard</strong><p>At a group table, open Chat → Whiteboard to draw and explain things together.</p></div></li>
+        <li><span class="g-ico">🎲</span><div><strong>Games</strong><p>At a café or group table, open Chat → Games for Tic-tac-toe or Four in a row with your table (or the computer).</p></div></li>
+        <li><span class="g-ico">✨</span><div><strong>Ask AI</strong><p>Stuck on something? Ask the study helper to explain it simply.</p></div></li>
+        <li><span class="g-ico">📎</span><div><strong>Shared files</strong><p>Share notes and slides with everyone in the library, and download theirs.</p></div></li>
+        <li><span class="g-ico">🎧</span><div><strong>Sounds &amp; scenes</strong><p>Switch between Morning, Rainy, Night and Café, and mix rain, library and lo-fi sounds. You'll also find your to-do list and study stats there.</p></div></li>
+        <li><span class="g-ico">👋</span><div><strong>Wave</strong><p>Tap anyone in the room to wave at them.</p></div></li>
+        <li><span class="g-ico">📚</span><div><strong>The librarian</strong><p>She'll come over if a table gets chatty, games run long, or you've studied for too long without a break.</p></div></li>
+        <li><span class="g-ico">🧑</span><div><strong>Your avatar</strong><p>Change your name, hair and outfit any time with Avatar.</p></div></li>
+      </ul>
+      <div class="avatar-actions">
+        <button type="button" class="btn primary" id="guideOk">Got it</button>
       </div>
     </div>
 
@@ -462,6 +490,7 @@
   <script src="people.js"></script>
   <script src="librarian.js"></script>
   <script src="feedback.js"></script>
+  <script src="guide.js"></script>
   <script src="notebook.js"></script>
   <script src="ai.js"></script>
   <script src="controls.js"></script>

@@ -378,6 +378,35 @@ input[type="range"]::-moz-range-thumb {
 .seg[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-text); background: var(--track); }
 .avatar-actions { display: flex; justify-content: flex-end; }
 
+/* ---------- "i" button and feature guide ---------- */
+.info-btn {
+  width: 24px; height: 24px; flex: none; margin-left: 2px;
+  display: grid; place-items: center; padding: 0;
+  font: italic 700 14px/1 Georgia, "Times New Roman", serif;
+  color: var(--accent-text, var(--accent)); background: var(--track);
+  border: 1.5px solid var(--accent); border-radius: 50%; cursor: pointer;
+}
+.info-btn:hover { background: var(--accent); color: #fff; }
+.info-btn.new { animation: info-pulse 1.8s ease-in-out 4; }
+@keyframes info-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  50% { box-shadow: 0 0 0 7px transparent; }
+}
+.guide-card { z-index: 30; gap: 12px; }
+.guide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.guide-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.guide-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 4px; border-top: 1px solid var(--glass-line); }
+.guide-list .g-ico { font-size: 20px; line-height: 1.2; flex: none; width: 26px; text-align: center; }
+.guide-list strong { font-size: 14px; }
+.guide-list p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+@media (max-width: 600px) {
+  .info-btn { width: 20px; height: 20px; font-size: 12px; }
+  .guide-card { padding: 16px; max-height: calc(100% - 24px); }
+  .guide-card .avatar-head h2 { font-size: 19px; }
+  .guide-list { grid-template-columns: 1fr; gap: 0; }
+  .guide-list li { padding: 7px 2px; }
+}
+
 /* ---------- Shared files ---------- */
 .count:not(:empty) {
   min-width: 18px; height: 18px; padding: 0 5px;
@@ -962,9 +991,23 @@ body.focus-mode .focus-bar:has(#nbShow[hidden]) { display: none; }
   .dock.compact #resetBtn,
   .dock.compact #skipBtn { display: none; }
   .dock-row:last-child { flex-wrap: wrap; row-gap: 8px; }
-  .dock:not(.compact) .dock-row.main { flex-wrap: wrap; row-gap: 8px; }
+  .dock:not(.compact) .dock-row.main { flex-wrap: wrap; row-gap: 6px; }
   .dock:not(.compact) .controls { width: 100%; }
-  .dock:not(.compact) .controls .btn { flex: 1; }
+  .dock:not(.compact) .controls .btn { flex: 1; padding: 7px 6px; }
+  .dock:not(.compact) .controls .btn.primary { flex: 1.4; padding: 8px 10px; }
+  /* opened: tighter so it covers less of the room; "Less" moves to the top-right corner */
+  .dock:not(.compact) { gap: 7px; padding: 9px 11px 10px; }
+  .dock:not(.compact) .time { font-size: 28px; }
+  .dock:not(.compact) .status { font-size: 11px; margin-top: 1px; min-height: 0; }
+  .dock:not(.compact) .controls .focus-btn .fb-label { display: none; }
+  .dock:not(.compact) .controls .focus-btn { flex: 0 0 auto; padding: 7px 11px; }
+  .dock:not(.compact) #dockMore {
+    position: absolute; top: 8px; right: 10px;
+    flex: none; padding: 5px 12px; font-size: 12px;
+  }
+  .dock:not(.compact) .dots { margin-right: 62px; }
+  .dock:not(.compact) .btn.small { padding: 5px 10px; font-size: 12px; }
+  .dock:not(.compact) .len { padding: 4px 6px; }
 
   /* drawers become bottom sheets */
   .panel {

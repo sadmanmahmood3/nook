@@ -54,6 +54,7 @@ Open `index.html` in a browser. No install or build step needed.
 | `people.js` | Tap a person to wave at them |
 | `librarian.js` | When the librarian walks over to check on you |
 | `feedback.js` | The feedback form when you leave |
+| `guide.js` | The round "i" button: a quick guide to everything you can do in Nook |
 | `supabase/feedback.sql` | Stores feedback (admins only can read it). Run after moderation.sql |
 | `breaktime.js` | The "Time's up" pop-up when a break ends, and the break countdown in the games window |
 | `notebook.js` | Focus mode and the personal notebook |
